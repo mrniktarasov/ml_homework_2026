@@ -1,0 +1,29 @@
+[project]
+name = "ml-homework-2026"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Nikita", email = "nikitatarasov987@gmail.com" }
+]
+requires-python = ">=3.12,<3.14"
+dependencies = [
+    "pandas",
+    "numpy<2.4",
+    "matplotlib",
+    "seaborn",
+    "ydata-profiling",
+    "scikit-learn",
+    "ipykernel",
+    "setuptools<81",
+    "fg-data-profiling>=4.20.0",
+    "ipywidgets>=8.1.9",
+    "streamlit",
+]
+
+[project.scripts]
+ml-homework-2026 = "ml_homework_2026:main"
+
+[build-system]
+requires = ["uv_build>=0.12.10,<0.13.0"]
+build-backend = "uv_build"

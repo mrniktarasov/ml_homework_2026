@@ -1,0 +1,6 @@
+year,km_driven,mileage,engine,max_power,fuel,seller_type,transmission,owner,seats
+2015,50000,18.0,1200,80.0,Diesel,Individual,Manual,First Owner,5
+2018,30000,21.5,1498,108.5,Petrol,Dealer,Automatic,First Owner,5
+2012,90000,16.0,1396,90.0,Diesel,Individual,Manual,Second Owner,5
+2019,15000,20.14,1197,81.86,Petrol,Individual,Manual,First Owner,5
+2010,120000,14.0,2498,112.0,Diesel,Individual,Manual,Third Owner,7

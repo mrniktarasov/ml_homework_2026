@@ -8,12 +8,16 @@ import seaborn as sns
 import streamlit as st
 
 MODEL_PATH = Path(__file__).parent / "model.pickle"
+SAMPLE_CSV_PATH = Path(__file__).parent / "sample_cars.csv"
 TRAIN_URL = "https://raw.githubusercontent.com/Murcha1990/MLDS_ML_2022/main/Hometasks/HT1/cars_train.csv"
 
 # Модель предсказывает цену в индийских рупиях (INR).
 # Курсы ориентировочные (на конец ноября 2026).
 INR_TO_USD = 0.0108
 INR_TO_RUB = 0.88
+
+PLOT_W = 5.2
+PLOT_H = 3.4
 
 
 @st.cache_resource
@@ -24,7 +28,7 @@ def load_model():
 
 @st.cache_data
 def load_eda_data():
-    """Train как в ноутбуке: дубли, to_float, медианы."""
+    """Train: дубли, to_float, медианы."""
     df = pd.read_csv(TRAIN_URL).copy()
     cols = df.columns.drop("selling_price")
     df = df.drop_duplicates(subset=cols, keep="first", ignore_index=True)
@@ -77,6 +81,17 @@ def show_price_metrics(inr: float):
     c3.metric("RUB (₽)", f"{prices['rub']:,.0f}")
 
     st.caption(f"Курс: 1 ₹ ≈ {INR_TO_USD} $ ≈ {INR_TO_RUB} ₽ (ориентировочно)")
+
+
+def show_plot(fig, *, center: bool = False):
+    fig.tight_layout()
+    if center:
+        _left, mid, _right = st.columns([1, 2, 1])
+        with mid:
+            st.pyplot(fig, use_container_width=True)
+    else:
+        st.pyplot(fig, use_container_width=True)
+    plt.close(fig)
 
 
 st.set_page_config(page_title="Прогноз цены авто", layout="wide")
@@ -146,8 +161,18 @@ with tab_form:
         show_price_metrics(pred)
 
 with tab_csv:
+    if SAMPLE_CSV_PATH.exists():
+        st.download_button(
+            "Скачать пример CSV",
+            data=SAMPLE_CSV_PATH.read_bytes(),
+            file_name="sample_cars.csv",
+            mime="text/csv",
+            on_click="ignore",
+        )
+
     uploaded = st.file_uploader("CSV с признаками автомобилей", type="csv")
     st.caption("Нужны колонки: " + ", ".join(feature_cols))
+    st.caption("Числа уже без единиц (`bhp`, `kmpl` и т.п.), как после предобработки в ноутбуке.")
 
     if uploaded is None:
         st.info("Загрузите CSV — модель из pickle сделает прогноз.")
@@ -162,7 +187,7 @@ with tab_csv:
             out["predicted_price_inr"] = model.predict(batch[feature_cols])
             out["predicted_price_usd"] = out["predicted_price_inr"] * INR_TO_USD
             out["predicted_price_rub"] = out["predicted_price_inr"] * INR_TO_RUB
-    
+
             st.metric("Объектов", len(out))
             st.caption(f"Курс: 1 ₹ ≈ {INR_TO_USD} $ ≈ {INR_TO_RUB} ₽ (ориентировочно)")
             st.dataframe(out, hide_index=True)
@@ -179,14 +204,15 @@ st.header("2. Веса модели")
 coefs = get_model_coefs(model)
 coefs_sorted = coefs.reindex(coefs.abs().sort_values(ascending=False).index)
 
-st.dataframe(coefs_sorted.to_frame(), hide_index=False)
+coef_left, coef_mid, coef_right = st.columns([1, 2, 1])
+with coef_mid:
+    st.dataframe(coefs_sorted.to_frame(), hide_index=False, height=320)
 
-fig, ax = plt.subplots(figsize=(8, max(4, len(coefs_sorted) * 0.25)))
-coefs_sorted.iloc[::-1].plot(kind="barh", ax=ax)
+fig, ax = plt.subplots(figsize=(PLOT_W, max(3.2, min(6.5, len(coefs_sorted) * 0.18))))
+coefs_sorted.iloc[::-1].plot(kind="barh", ax=ax, legend=False)
 ax.set_title("Коэффициенты Ridge (|β| по убыванию)")
 ax.set_xlabel("coefficient")
-st.pyplot(fig)
-plt.close(fig)
+show_plot(fig, center=True)
 
 # ---------- EDA ----------
 st.header("3. EDA")
@@ -195,34 +221,29 @@ st.write(f"Train после обработки (как в ноутбуке): `{d
 col1, col2 = st.columns(2)
 
 with col1:
-    fig, ax = plt.subplots()
+    fig, ax = plt.subplots(figsize=(PLOT_W, PLOT_H))
     sns.histplot(df_eda["selling_price"], bins=40, ax=ax)
     ax.set_title("Распределение selling_price (INR)")
-    st.pyplot(fig)
-    plt.close(fig)
+    show_plot(fig)
 
-    fig, ax = plt.subplots()
+    fig, ax = plt.subplots(figsize=(PLOT_W, PLOT_H))
     sns.histplot(df_eda["year"], bins=30, ax=ax)
     ax.set_title("Распределение year")
-    st.pyplot(fig)
-    plt.close(fig)
+    show_plot(fig)
 
 with col2:
-    fig, ax = plt.subplots()
+    fig, ax = plt.subplots(figsize=(PLOT_W, PLOT_H))
     sns.histplot(df_eda["max_power"], bins=40, ax=ax)
     ax.set_title("Распределение max_power")
-    st.pyplot(fig)
-    plt.close(fig)
+    show_plot(fig)
 
-    fig, ax = plt.subplots(figsize=(6, 4))
+    fig, ax = plt.subplots(figsize=(PLOT_W, PLOT_H))
     sns.boxplot(data=df_eda, x="fuel", y="selling_price", ax=ax)
     ax.set_title("Цена по типу топлива")
     ax.tick_params(axis="x", rotation=30)
-    st.pyplot(fig)
-    plt.close(fig)
+    show_plot(fig)
 
-fig, ax = plt.subplots(figsize=(6, 5))
+fig, ax = plt.subplots(figsize=(PLOT_W, PLOT_H + 0.4))
 sns.heatmap(df_eda.corr(numeric_only=True), annot=True, fmt=".2f", cmap="coolwarm", ax=ax)
 ax.set_title("Корреляции числовых признаков")
-st.pyplot(fig)
-plt.close(fig)
+show_plot(fig, center=True)
